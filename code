@@ -1,0 +1,172 @@
+// Motor control pins for L293D motor driver shield
+#define MOTOR_A_EN 5  // Enable pin for Motor A (left motor)
+#define MOTOR_A_IN1 9  // IN1 for Motor A (left motor)
+#define MOTOR_A_IN2 10 // IN2 for Motor A (left motor)
+
+#define MOTOR_B_EN 6  // Enable pin for Motor B (right motor)
+#define MOTOR_B_IN1 12  // IN1 for Motor B (right motor)
+#define MOTOR_B_IN2 11  // IN2 for Motor B (right motor)
+
+// Define the digital input pins
+const int sensorPin1 = A1;  // Far-left sensor
+const int sensorPin2 = A2;  // Left-middle sensor
+const int sensorPin3 = A3;  // Middle sensor
+const int sensorPin4 = A4;  // Right-middle sensor
+const int sensorPin5 = A5;  // Far-right sensor
+
+// Motor speed settings
+const int motorSpeed = 200;  // Base speed (0-255)
+const int turnSpeed = 150;   // Speed for turning (0-255)
+
+// Sensor threshold for detecting the black line
+const int sensorThreshold = 50;  // Adjust based on your sensor readings
+
+// Dead end detection threshold (all sensors white)
+const int deadEndThreshold = 500;  // Adjust based on your sensor readings
+
+// Path recording variables
+String path = "";  // Stores the path taken by the robot
+bool firstRun = true;  // Indicates if it's the first run
+
+void setup() {
+  // Set motor control pins as outputs
+  pinMode(MOTOR_A_EN, OUTPUT);
+  pinMode(MOTOR_A_IN1, OUTPUT);
+  pinMode(MOTOR_A_IN2, OUTPUT);
+  pinMode(MOTOR_B_EN, OUTPUT);
+  pinMode(MOTOR_B_IN1, OUTPUT);
+  pinMode(MOTOR_B_IN2, OUTPUT);
+
+  // Set sensor pins as inputs
+  pinMode(sensorPin1, INPUT);
+  pinMode(sensorPin2, INPUT);
+  pinMode(sensorPin3, INPUT);
+  pinMode(sensorPin4, INPUT);
+  pinMode(sensorPin5, INPUT);
+
+  // Initialize serial communication for debugging
+  Serial.begin(115200);
+  Serial.println("Initialization complete. Starting loop...");
+}
+
+void loop() {
+  followLineAndRecordPath();
+}
+
+void followLineAndRecordPath() {
+  // Read sensor values
+  int sensor1 = digitalRead(sensorPin1);
+  int sensor2 = digitalRead(sensorPin2);
+  int sensor3 = digitalRead(sensorPin3);
+  int sensor4 = digitalRead(sensorPin4);
+  int sensor5 = digitalRead(sensorPin5);
+
+  // Debugging: Print sensor values to serial monitor
+  Serial.print("Sensor 1: ");
+  Serial.print(sensor1);
+  Serial.print(" | Sensor 2: ");
+  Serial.print(sensor2);
+  Serial.print(" | Sensor 3: ");
+  Serial.print(sensor3);
+  Serial.print(" | Sensor 4: ");
+  Serial.print(sensor4);
+  Serial.print(" | Sensor 5: ");
+  Serial.println(sensor5);
+
+  // Check for dead end (all sensors white)
+  if (sensor1 == 1 && sensor2 == 1  && sensor3 == 1 && sensor4 == 1 && sensor5 == 1) {
+    Serial.println("Dead end detected. Performing 180-degree turn...");
+    turn180();
+  }
+  // else if (sensor1 == 0 && sensor2 == 0 && sensor4 == 0 && sensor5 == 0){
+  //   // No line detected, stop or search for the line
+  //     Serial.println("Reached Destination. Stopping motors...");
+  //     delay(250);
+  //     stopMotors();
+  // }
+   else {
+    // Left-hand rule logic
+    if (sensor1 == 0 || (sensor2 == 0 && sensor3 == 0) || sensor2 == 0) {
+      // Far-left or left-middle sensor detects the black line, turn left
+      Serial.println("Left turn detected. Turning left...");
+      path += "L";  // Record left turn
+      turnLeft();
+    } else if (sensor5 == 0 || (sensor4 == 0 && sensor3 == 0) || sensor4 == 0) {
+      
+      // Right-middle or far-right sensor detects the black line, turn right
+      Serial.println("Right turn detected. Turning right...");
+      path += "R";  // Record right turn
+      turnRight();
+    } else if (sensor3 == 0) {
+      // Middle sensor detects the black line, go straight
+      Serial.println("Line detected in the middle. Moving forward...");
+      path += "S";  // Record straight movement
+      moveForward();
+    } else  {
+      // No line detected, stop or search for the line
+      Serial.println("No line detected. Stopping motors...");
+      stopMotors();
+    }
+  }
+
+}
+
+
+
+
+// Motor control functions
+void moveForward() {
+  digitalWrite(MOTOR_A_IN1, HIGH);
+  digitalWrite(MOTOR_A_IN2, LOW);
+  analogWrite(MOTOR_A_EN, motorSpeed);
+
+  digitalWrite(MOTOR_B_IN1, HIGH);
+  digitalWrite(MOTOR_B_IN2, LOW);
+  analogWrite(MOTOR_B_EN, motorSpeed);
+}
+
+void turnRight() {
+  digitalWrite(MOTOR_A_IN1, LOW);
+  digitalWrite(MOTOR_A_IN2, HIGH);
+  analogWrite(MOTOR_A_EN, turnSpeed);
+
+  digitalWrite(MOTOR_B_IN1, HIGH);
+  digitalWrite(MOTOR_B_IN2, LOW);
+  analogWrite(MOTOR_B_EN, motorSpeed);
+}
+
+void turnLeft() {
+  digitalWrite(MOTOR_A_IN1, HIGH);
+  digitalWrite(MOTOR_A_IN2, LOW);
+  analogWrite(MOTOR_A_EN, motorSpeed);
+
+  digitalWrite(MOTOR_B_IN1, LOW);
+  digitalWrite(MOTOR_B_IN2, HIGH);
+  analogWrite(MOTOR_B_EN, turnSpeed);
+}
+
+void stopMotors() {
+  digitalWrite(MOTOR_A_IN1, LOW);
+  digitalWrite(MOTOR_A_IN2, LOW);
+  analogWrite(MOTOR_A_EN, 0);
+
+  digitalWrite(MOTOR_B_IN1, LOW);
+  digitalWrite(MOTOR_B_IN2, LOW);
+  analogWrite(MOTOR_B_EN, 0);
+}
+
+void turn180() {   
+  // Perform a 180-degree turn by rotating left or right
+  Serial.println("Performing 180-degree turn...");
+  digitalWrite(MOTOR_A_IN1, LOW);
+  digitalWrite(MOTOR_A_IN2, HIGH);
+  analogWrite(MOTOR_A_EN, turnSpeed);
+
+  digitalWrite(MOTOR_B_IN1, HIGH);
+  digitalWrite(MOTOR_B_IN2, LOW);
+  analogWrite(MOTOR_B_EN, turnSpeed);
+
+  // delay(500);  // Adjust delay for 180-degree turn
+  // stopMotors();
+  delay(5);
+}
